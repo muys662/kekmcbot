@@ -60,15 +60,37 @@ const app = express();
 app.use(express.urlencoded({ extended: true }));
 
 app.get('/canli', (req, res) => {
-  let konum = "Bilinmiyor", can = 20, yemek = 20, oyuncular = [];
+  let konum = "Bilinmiyor", can = 20, yemek = 20, oyuncular = [], bloklar = [], yon = 0;
   if (bot && bot.entity) {
     const p = bot.entity.position;
     konum = 'X: ' + Math.round(p.x) + ', Y: ' + Math.round(p.y) + ', Z: ' + Math.round(p.z);
     can = Math.round(bot.health || 20);
     yemek = Math.round(bot.food || 20);
-    oyuncular = Object.keys(bot.players || {});
+    yon = bot.entity.yaw || 0;
+    for (let dx = -7; dx <= 7; dx++) {
+      let satir = [];
+      for (let dz = -7; dz <= 7; dz++) {
+        const b = bot.blockAt(p.offset(dx, -1, dz));
+        const ust = bot.blockAt(p.offset(dx, 0, dz));
+        if (ust && ust.name !== 'air' && ust.name !== 'cave_air') satir.push('#ef4444');
+        else if (!b || b.name === 'air') satir.push('#090b10');
+        else if (b.name.includes('diamond')) satir.push('#38bdf8');
+        else if (b.name.includes('emerald')) satir.push('#22c55e');
+        else if (b.name.includes('gold')) satir.push('#facc15');
+        else if (b.name.includes('iron')) satir.push('#e2e8f0');
+        else if (b.name.includes('pink') || b.name.includes('magenta')) satir.push('#ec4899');
+        else if (b.name.includes('blue')) satir.push('#3b82f6');
+        else satir.push('#475569');
+      }
+      bloklar.push(satir);
+    }
+    for (const [ad, pl] of Object.entries(bot.players || {})) {
+      if (ad !== bot.username && pl.entity) {
+        oyuncular.push({ ad, dx: Math.round(pl.entity.position.x - p.x), dz: Math.round(pl.entity.position.z - p.z) });
+      }
+    }
   }
-  res.json({ aktif: botSunucuda, durum: sonDurum, konum, can, yemek, oyuncular, mesajlar: sonMesajlar });
+  res.json({ aktif: botSunucuda, durum: sonDurum, konum, can, yemek, oyuncular, bloklar, yon, mesajlar: sonMesajlar });
 });
 app.get('/', (req, res) => {
   const durumRenk = botSunucuda ? "#4ade80" : "#f59e0b";
@@ -82,12 +104,14 @@ app.get('/', (req, res) => {
     '<body><div class="panel"><h1>🤖 KEKMCBOT</h1><p class="alt-baslik">KEKMC 7/24 AFK, Bilgilendirme ve Yetki Sistemi</p>',
     '<div class="durum-kutusu">' + durumYazi + '</div>',
     '<div class="bilgi-grid"><div class="kutu"><span class="etiket">Sunucu IP Adresi</span><span class="deger">' + AYARLAR.serverHost + '</span></div><div class="kutu"><span class="etiket">Sürüm & Altyapı</span><span class="deger">Java 1.21.11 (Fabric)</span></div><div class="kutu"><span class="etiket">Bot Konum & Durum</span><span class="deger" id="konum-bilgi">Yükleniyor...</span></div><div class="kutu"><span class="etiket">Kesintisiz Çalışma Süresi</span><span class="deger">' + calismaSuresi() + '</span></div></div>',
-    '<h2>📺 Canlı Bot Ekranı & Sohbet Akışı</h2><div class="canli-ekran" id="canli-sohbet">Canlı veriler bekleniyor...</div>',
+    '<h2>📺 Canlı Bot Ekranı & Sohbet Akışı</h2>',
+    '<div style="text-align:center;margin-bottom:10px;"><canvas id="radar" width="225" height="225" style="border:2px solid #f59e0b;border-radius:10px;background:#090b10;"></canvas><div style="font-size:0.75rem;color:#94a3b8;margin-top:4px;">🟡 Bot (Ok: Bakış Yönü) | 🔴 Duvar/Engel | 🔵 Oyuncu</div></div>',
+    '<div class="canli-ekran" id="canli-sohbet">Canlı veriler bekleniyor...</div>',
     '<div class="kurucu-kutu" style="text-align:center;"><div style="margin-bottom:8px;color:#f59e0b;font-weight:bold;">🎮 Bot Uzaktan Kontrol & Bağlantı</div><input type="password" id="yon-sifre" class="yon-input" placeholder="Kurucu Şifresi"><div style="display:flex;gap:8px;max-width:280px;margin:8px auto 0;"><button type="button" class="yon-btn" style="flex:1;background:#22c55e;color:#fff;" onclick="baglanti(\'gir\')">🟢 Sunucuya Sok</button><button type="button" class="yon-btn" style="flex:1;background:#ef4444;color:#fff;" onclick="baglanti(\'cik\')">🔴 Sunucudan Çıkart</button></div><div class="yon-grid"><button type="button" class="yon-btn" onclick="yon(\'soladon\')">↺ Sol Bak</button><button type="button" class="yon-btn" onclick="yon(\'ileri\')">⬆️ İleri</button><button type="button" class="yon-btn" onclick="yon(\'sagadon\')">↻ Sağ Bak</button><button type="button" class="yon-btn" onclick="yon(\'sol\')">⬅️ Sol</button><button type="button" class="yon-btn" onclick="yon(\'zipla\')">🦘 Zıpla</button><button type="button" class="yon-btn" onclick="yon(\'sag\')">➡️ Sağ</button><button type="button" class="yon-btn" onclick="yon(\'egil\')">⬇️ Eğil</button><button type="button" class="yon-btn" onclick="yon(\'geri\')">⬇️ Geri</button><button type="button" class="yon-btn" onclick="yon(\'dur\')" style="background:#ef4444;color:#fff;">⏹ Dur</button></div></div>',
     '<div class="kurucu-kutu">' + bilgi + '<form class="kurucu-form" method="POST" action="/komut"><input type="password" name="sifre" placeholder="Şifre" required><input type="text" name="komut" placeholder="Bota yazdırılacak komut/mesaj..." required><button type="submit">Gönder</button></form></div>',
     '<div class="butonlar"><a class="btn btn-dc" href="' + AYARLAR.dcLink + '" target="_blank">Discord Sunucusu</a><a class="btn btn-site" href="' + AYARLAR.siteLink + '" target="_blank">KEKMC Web Sitesi</a></div>',
     '<p class="alt-not">KEKMC Yönetim Paneli</p></div>',
-    '<script>setInterval(()=>{fetch("/canli").then(r=>r.json()).then(d=>{document.getElementById("konum-bilgi").innerText=d.konum+" | ❤️"+d.can+" | Aktif: "+d.oyuncular.length;document.getElementById("canli-sohbet").innerHTML=d.mesajlar.length?d.mesajlar.join("<br>"):"Henüz mesaj yok...";})},3000);function yon(h){const s=document.getElementById("yon-sifre").value||document.querySelector("input[name=sifre]").value;fetch("/hareket",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"sifre="+encodeURIComponent(s)+"&yon="+h}).then(r=>{if(!r.ok)alert("Hatalı şifre veya bot çevrimdışı!");});}function baglanti(islem){const s=document.getElementById("yon-sifre").value||document.querySelector("input[name=sifre]").value;fetch("/baglanti",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"sifre="+encodeURIComponent(s)+"&islem="+islem}).then(r=>{if(r.ok)location.href="/?msg=ok";else alert("Hatalı şifre!");});}</script>',
+    '<script>setInterval(()=>{fetch("/canli").then(r=>r.json()).then(d=>{document.getElementById("konum-bilgi").innerText=d.konum+" | ❤️"+d.can+" | Aktif: "+(d.oyuncular.length+1);document.getElementById("canli-sohbet").innerHTML=d.mesajlar.length?d.mesajlar.join("<br>"):"Henüz mesaj yok...";const c=document.getElementById("radar").getContext("2d");c.clearRect(0,0,225,225);if(d.bloklar.length){for(let x=0;x<15;x++)for(let z=0;z<15;z++){c.fillStyle=d.bloklar[x][z];c.fillRect(x*15,z*15,14,14);}}d.oyuncular.forEach(o=>{if(Math.abs(o.dx)<=7&&Math.abs(o.dz)<=7){c.fillStyle="#38bdf8";c.beginPath();c.arc((o.dx+7)*15+7,(o.dz+7)*15+7,5,0,7);c.fill();}});c.fillStyle="#f59e0b";c.beginPath();c.arc(112,112,6,0,7);c.fill();c.strokeStyle="#fff";c.lineWidth=2;c.beginPath();c.moveTo(112,112);c.lineTo(112-Math.sin(d.yon)*14,112-Math.cos(d.yon)*14);c.stroke();})},1500);function yon(h){const s=document.getElementById("yon-sifre").value||document.querySelector("input[name=sifre]").value;fetch("/hareket",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"sifre="+encodeURIComponent(s)+"&yon="+h}).then(r=>{if(!r.ok)alert("Hatalı şifre veya bot çevrimdışı!");});}function baglanti(islem){const s=document.getElementById("yon-sifre").value||document.querySelector("input[name=sifre]").value;fetch("/baglanti",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"sifre="+encodeURIComponent(s)+"&islem="+islem}).then(r=>{if(r.ok)location.href="/?msg=ok";else alert("Hatalı şifre!");});}</script>',
     '</body></html>'
   ].join('');
   res.send(html);
@@ -300,3 +324,4 @@ function createBot() {
 }
 
 createBot();
+
