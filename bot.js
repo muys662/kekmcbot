@@ -8,6 +8,16 @@ const AYARLAR = {
   serverPort: 25565,
   botUsername: "KEKMCBOT",
   botChunk: 1,
+  kurucuCevaplar: {
+    "sa": "As kral hoş geldin, sunucu sana emanet!",
+    "selam": "Aleykümselam patron, hoş geldin!",
+    "merhaba": "Merhaba kurucum, yine ortalığı yakıyorsun!",
+    "naber": "İyidir kral, 7/24 nöbetteyim. Senden naber?",
+    "nasılsın": "Sen sunucuya girince daha iyi oldum patron!",
+    "bot": "Emret kurucum, bir isteğin mi var?",
+    "eyvallah": "Ne demek patron, görevimiz!",
+    "görüşürüz": "Görüşürüz kral, gözüm sunucuda merak etme!"
+  },
   cevaplar: {
     "ip": "Sunucu IP adresimiz: kekmc.mcsh.gg",
     "sürüm": "Sunucumuz Java 1.21.11 Fabric sürümündedir.",
@@ -18,7 +28,8 @@ const AYARLAR = {
     "oyun": "Sunucumuzda ASMP (Aktif), Prison, MMORPG, Skyblock ve BoxPVP oyun modları bulunmaktadır.",
     "yardım": "Komutlar için /help yazabilir veya Discord'dan yetkililere ulaşabilirsin.",
     "merhaba": "Merhaba! KEKMC sunucusuna hoş geldin!",
-    "selam": "Aleykümselam, KEKMC'ye hoş geldin!"
+    "selam": "Aleykümselam, KEKMC'ye hoş geldin!",
+    "sa": "Aleykümselam, KEKMC'ye hoş geldin!"
   }
 };
 
@@ -38,9 +49,6 @@ function calismaSuresi() {
   return `${saat} saat, ${dakika} dakika, ${saniye} saniye`;
 }
 
-// ==========================================
-// ZENGİN DURUM SAYFASI (kekmcbot.onrender.com)
-// ==========================================
 const app = express();
 app.get('/', (req, res) => {
   const durumRenk = botSunucuda ? "#4ade80" : "#f59e0b";
@@ -94,8 +102,8 @@ app.get('/', (req, res) => {
         <h2>⚡ Aktif Özellikler & Komutlar</h2>
         <ul>
           <li><strong>Otomatik VIP Verme (Sadece ${YETKILI_OYUNCU}):</strong> <code>vip ver</code>, <code>avip ver</code>, <code>mvip ver</code></li>
-          <li><strong>Oyuncu Bilgilendirmeleri:</strong> Sohbette <code>ip</code>, <code>sürüm</code>, <code>discord</code>, <code>kural</code>, <code>vip</code>, <code>oyun</code></li>
-          <li><strong>Anti-AFK Koruması:</strong> Otomatik zıplama, eğilme ve bağlantı kopunca yeniden girme</li>
+          <li><strong>Kurucu Özel Sohbet:</strong> <code>sa</code>, <code>naber</code>, <code>bot</code> gibi mesajlara samimi yanıtlar</li>
+          <li><strong>Oyuncu Bilgilendirmeleri:</strong> <code>ip</code>, <code>sürüm</code>, <code>discord</code>, <code>kural</code>, <code>vip</code>, <code>oyun</code></li>
         </ul>
 
         <div class="butonlar">
@@ -114,9 +122,6 @@ app.listen(process.env.PORT || 3000, () => {
   console.log('🌐 Web sunucusu başlatıldı.');
 });
 
-// ==========================================
-// MİNECRAFT BOT SİSTEMİ
-// ==========================================
 function createBot() {
   const currentBot = mineflayer.createBot({
     host: AYARLAR.serverHost,
@@ -153,6 +158,7 @@ function createBot() {
 
     const temizMesaj = message.trim();
     const parcalar = temizMesaj.split(/\s+/);
+    const mesajKucuk = temizMesaj.toLowerCase();
 
     if (username === YETKILI_OYUNCU && parcalar.length >= 3) {
       const grup = parcalar[0].toLowerCase();
@@ -163,7 +169,7 @@ function createBot() {
         currentBot.chat(`/lp user ${hedefOyuncu} parent set ${grup}`);
         setTimeout(() => {
           if (bot === currentBot && currentBot.entity) {
-            currentBot.chat(`✅ ${hedefOyuncu} adlı oyuncuya ${grup.toUpperCase()} yetkisi verildi!`);
+            currentBot.chat(`✅ Emrin olur kral! ${hedefOyuncu} adlı oyuncuya ${grup.toUpperCase()} yetkisi verildi!`);
           }
         }, 800);
         return;
@@ -173,7 +179,19 @@ function createBot() {
     const simdi = Date.now();
     if (simdi - sonCevapZamani < 3000) return;
 
-    const mesajKucuk = temizMesaj.toLowerCase();
+    if (username === YETKILI_OYUNCU) {
+      for (const [anahtar, cevap] of Object.entries(AYARLAR.kurucuCevaplar)) {
+        if (mesajKucuk === anahtar || mesajKucuk.includes(anahtar)) {
+          sonCevapZamani = simdi;
+          setTimeout(() => {
+            if (bot === currentBot && currentBot.entity) {
+              currentBot.chat(cevap);
+            }
+          }, 800);
+          return;
+        }
+      }
+    }
 
     for (const [anahtar, cevap] of Object.entries(AYARLAR.cevaplar)) {
       if (mesajKucuk.includes(anahtar.toLowerCase())) {
