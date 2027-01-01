@@ -104,19 +104,18 @@ app.get('/', (req, res) => {
     '<body><div class="panel"><h1>🤖 KEKMCBOT</h1><p class="alt-baslik">KEKMC 7/24 AFK, Bilgilendirme ve Yetki Sistemi</p>',
     '<div class="durum-kutusu">' + durumYazi + '</div>',
     '<div class="bilgi-grid"><div class="kutu"><span class="etiket">Sunucu IP Adresi</span><span class="deger">' + AYARLAR.serverHost + '</span></div><div class="kutu"><span class="etiket">Sürüm & Altyapı</span><span class="deger">Java 1.21.11 (Fabric)</span></div><div class="kutu"><span class="etiket">Bot Konum & Durum</span><span class="deger" id="konum-bilgi">Yükleniyor...</span></div><div class="kutu"><span class="etiket">Kesintisiz Çalışma Süresi</span><span class="deger">' + calismaSuresi() + '</span></div></div>',
-    '<h2>📺 Canlı Bot Ekranı & Sohbet Akışı</h2>',
-    '<div style="text-align:center;margin-bottom:10px;"><canvas id="radar" width="225" height="225" style="border:2px solid #f59e0b;border-radius:10px;background:#090b10;"></canvas><div style="font-size:0.75rem;color:#94a3b8;margin-top:4px;">🟡 Bot (Ok: Bakış Yönü) | 🔴 Duvar/Engel | 🔵 Oyuncu</div></div>',
+    '<h2>📺 Canlı Bot Ekranı (3D DOOM Görünümü) & Sohbet</h2>',
+    '<div style="text-align:center;margin-bottom:10px;"><canvas id="doom" width="320" height="180" style="border:2px solid #f59e0b;border-radius:10px;background:#090b10;width:100%;max-width:360px;"></canvas><div style="font-size:0.75rem;color:#94a3b8;margin-top:4px;">🎮 Birinci Şahıs 3D Görünüm | Sol/Sağ Bak ile Etrafı Gez</div></div>',
     '<div class="canli-ekran" id="canli-sohbet">Canlı veriler bekleniyor...</div>',
     '<div class="kurucu-kutu" style="text-align:center;"><div style="margin-bottom:8px;color:#f59e0b;font-weight:bold;">🎮 Bot Uzaktan Kontrol & Bağlantı</div><input type="password" id="yon-sifre" class="yon-input" placeholder="Kurucu Şifresi"><div style="display:flex;gap:8px;max-width:280px;margin:8px auto 0;"><button type="button" class="yon-btn" style="flex:1;background:#22c55e;color:#fff;" onclick="baglanti(\'gir\')">🟢 Sunucuya Sok</button><button type="button" class="yon-btn" style="flex:1;background:#ef4444;color:#fff;" onclick="baglanti(\'cik\')">🔴 Sunucudan Çıkart</button></div><div class="yon-grid"><button type="button" class="yon-btn" onclick="yon(\'soladon\')">↺ Sol Bak</button><button type="button" class="yon-btn" onclick="yon(\'ileri\')">⬆️ İleri</button><button type="button" class="yon-btn" onclick="yon(\'sagadon\')">↻ Sağ Bak</button><button type="button" class="yon-btn" onclick="yon(\'sol\')">⬅️ Sol</button><button type="button" class="yon-btn" onclick="yon(\'zipla\')">🦘 Zıpla</button><button type="button" class="yon-btn" onclick="yon(\'sag\')">➡️ Sağ</button><button type="button" class="yon-btn" onclick="yon(\'egil\')">⬇️ Eğil</button><button type="button" class="yon-btn" onclick="yon(\'geri\')">⬇️ Geri</button><button type="button" class="yon-btn" onclick="yon(\'dur\')" style="background:#ef4444;color:#fff;">⏹ Dur</button></div></div>',
     '<div class="kurucu-kutu">' + bilgi + '<form class="kurucu-form" method="POST" action="/komut"><input type="password" name="sifre" placeholder="Şifre" required><input type="text" name="komut" placeholder="Bota yazdırılacak komut/mesaj..." required><button type="submit">Gönder</button></form></div>',
     '<div class="butonlar"><a class="btn btn-dc" href="' + AYARLAR.dcLink + '" target="_blank">Discord Sunucusu</a><a class="btn btn-site" href="' + AYARLAR.siteLink + '" target="_blank">KEKMC Web Sitesi</a></div>',
     '<p class="alt-not">KEKMC Yönetim Paneli</p></div>',
-    '<script>setInterval(()=>{fetch("/canli").then(r=>r.json()).then(d=>{document.getElementById("konum-bilgi").innerText=d.konum+" | ❤️"+d.can+" | Aktif: "+(d.oyuncular.length+1);document.getElementById("canli-sohbet").innerHTML=d.mesajlar.length?d.mesajlar.join("<br>"):"Henüz mesaj yok...";const c=document.getElementById("radar").getContext("2d");c.clearRect(0,0,225,225);if(d.bloklar.length){for(let x=0;x<15;x++)for(let z=0;z<15;z++){c.fillStyle=d.bloklar[x][z];c.fillRect(x*15,z*15,14,14);}}d.oyuncular.forEach(o=>{if(Math.abs(o.dx)<=7&&Math.abs(o.dz)<=7){c.fillStyle="#38bdf8";c.beginPath();c.arc((o.dx+7)*15+7,(o.dz+7)*15+7,5,0,7);c.fill();}});c.fillStyle="#f59e0b";c.beginPath();c.arc(112,112,6,0,7);c.fill();c.strokeStyle="#fff";c.lineWidth=2;c.beginPath();c.moveTo(112,112);c.lineTo(112-Math.sin(d.yon)*14,112-Math.cos(d.yon)*14);c.stroke();})},1500);function yon(h){const s=document.getElementById("yon-sifre").value||document.querySelector("input[name=sifre]").value;fetch("/hareket",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"sifre="+encodeURIComponent(s)+"&yon="+h}).then(r=>{if(!r.ok)alert("Hatalı şifre veya bot çevrimdışı!");});}function baglanti(islem){const s=document.getElementById("yon-sifre").value||document.querySelector("input[name=sifre]").value;fetch("/baglanti",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"sifre="+encodeURIComponent(s)+"&islem="+islem}).then(r=>{if(r.ok)location.href="/?msg=ok";else alert("Hatalı şifre!");});}</script>',
+    '<script>function cizDoom(d){const cv=document.getElementById("doom"),ctx=cv.getContext("2d"),W=cv.width,H=cv.height;ctx.fillStyle="#1e293b";ctx.fillRect(0,0,W,H/2);ctx.fillStyle="#334155";ctx.fillRect(0,H/2,W,H/2);if(!d.bloklar||!d.bloklar.length)return;const dirX=-Math.sin(d.yon),dirZ=-Math.cos(d.yon),plX=-dirZ*0.66,plZ=dirX*0.66;for(let x=0;x<W;x+=2){const camX=2*x/W-1,rX=dirX+plX*camX,rZ=dirZ+plZ*camX;let mX=7,mZ=7,sDX=Math.abs(1/(rX||0.0001)),sDZ=Math.abs(1/(rZ||0.0001)),stX=rX<0?-1:1,stZ=rZ<0?-1:1,sdX=0.5*sDX,sdZ=0.5*sDZ,hit=0,side=0;while(!hit&&mX>=0&&mX<15&&mZ>=0&&mZ<15){if(sdX<sdZ){sdX+=sDX;mX+=stX;side=0;}else{sdZ+=sDZ;mZ+=stZ;side=1;}if(mX>=0&&mX<15&&mZ>=0&&mZ<15&&d.bloklar[mX][mZ]==="#ef4444")hit=1;}if(hit){const dist=side===0?(sdX-sDX):(sdZ-sDZ),lh=Math.min(H,Math.floor(H/(dist||0.1))),golge=Math.max(40,220-dist*22);ctx.fillStyle=side===1?"rgb("+(golge*0.7)+",60,140)":"rgb("+golge+",90,190)";ctx.fillRect(x,(H-lh)/2,2,lh);}}d.oyuncular.forEach(o=>{const rx=o.dx,rz=o.dz,inv=1/(plX*dirZ-dirX*plZ),tx=inv*(dirZ*rx-dirX*rz),tz=inv*(-plZ*rx+plX*rz);if(tz>0.2){const sx=Math.floor((W/2)*(1+tx/tz)),sh=Math.min(H,Math.floor(H/tz));ctx.fillStyle="#38bdf8";ctx.fillRect(sx-sh/4,(H-sh)/2,sh/2,sh);ctx.fillStyle="#fff";ctx.font="10px sans-serif";ctx.fillText(o.ad,sx-15,(H-sh)/2-4);}});}setInterval(()=>{fetch("/canli").then(r=>r.json()).then(d=>{document.getElementById("konum-bilgi").innerText=d.konum+" | ❤️"+d.can+" | Aktif: "+(d.oyuncular.length+1);document.getElementById("canli-sohbet").innerHTML=d.mesajlar.length?d.mesajlar.join("<br>"):"Henüz mesaj yok...";cizDoom(d);})},1000);function yon(h){const s=document.getElementById("yon-sifre").value||document.querySelector("input[name=sifre]").value;fetch("/hareket",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"sifre="+encodeURIComponent(s)+"&yon="+h}).then(r=>{if(!r.ok)alert("Hatalı şifre veya bot çevrimdışı!");});}function baglanti(islem){const s=document.getElementById("yon-sifre").value||document.querySelector("input[name=sifre]").value;fetch("/baglanti",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"sifre="+encodeURIComponent(s)+"&islem="+islem}).then(r=>{if(r.ok)location.href="/?msg=ok";else alert("Hatalı şifre!");});}</script>',
     '</body></html>'
   ].join('');
   res.send(html);
 });
-
 app.post('/baglanti', (req, res) => {
   const { sifre, islem } = req.body;
   if (sifre !== ADMIN_SIFRE) return res.sendStatus(403);
@@ -165,6 +164,7 @@ app.post('/hareket', (req, res) => {
   }
   return res.sendStatus(200);
 });
+
 app.listen(process.env.PORT || 3000, () => {
   console.log('🌐 Web sunucusu başlatıldı.');
 });
@@ -174,8 +174,8 @@ function boxpvpKorumaBaslat(currentBot) {
   boxpvpKorumaTimer = setInterval(() => {
     if (bot !== currentBot) return;
     try {
-      currentBot.chat('/execute in melius-worldmanager:boxpvp run effect give @a[y=104,dy=30] minecraft:weakness 2 255 true');
-      currentBot.chat('/execute in melius-worldmanager:boxpvp run effect give @a[y=104,dy=30] minecraft:resistance 2 255 true');
+      currentBot.chat('/execute in minecraft:boxpvp run effect give @a[x=-100,y=103,z=-100,dx=200,dy=30,dz=200] minecraft:weakness 2 255 true');
+      currentBot.chat('/execute in minecraft:boxpvp run effect give @a[x=-100,y=103,z=-100,dx=200,dy=30,dz=200] minecraft:resistance 2 255 true');
     } catch (e) {}
   }, 2000);
 }
@@ -218,7 +218,6 @@ function createBot() {
       }, 500);
     }, 15000);
   });
-
   currentBot.on('chat', (username, message) => {
     if (bot !== currentBot || username === currentBot.username) return;
     botSunucuda = true;
@@ -231,7 +230,7 @@ function createBot() {
 
     if (username === YETKILI_OYUNCU) {
       if (mesajKucuk === 'boxpvp koruma kur') {
-        currentBot.chat('/execute in melius-worldmanager:boxpvp run gamerule pvp true');
+        currentBot.chat('/execute in minecraft:boxpvp run gamerule pvp true');
         boxpvpKorumaBaslat(currentBot);
         setTimeout(() => { if (bot === currentBot) currentBot.chat('✅ Emrin olur kral! BoxPVP üst kat güvenli alan koruması aktif edildi.'); }, 800);
         return;
@@ -324,4 +323,3 @@ function createBot() {
 }
 
 createBot();
-
