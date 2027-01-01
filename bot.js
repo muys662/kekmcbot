@@ -22,17 +22,101 @@ const AYARLAR = {
   }
 };
 
-const app = express();
-app.get('/', (req, res) => res.send('KEKMCBOT 7/24 Aktif!'));
-app.listen(process.env.PORT || 3000, () => {
-  console.log('🌐 Web sunucusu başlatıldı.');
-});
-
 let bot;
+let botSunucuda = false;
+let sonDurum = "Sunucuya bağlanılıyor...";
+let baslangicZamani = Date.now();
 let reconnectAttempts = 0;
 let antiAfkTimer;
 let sonCevapZamani = 0;
 
+function calismaSuresi() {
+  const toplamSaniye = Math.floor((Date.now() - baslangicZamani) / 1000);
+  const saat = Math.floor(toplamSaniye / 3600);
+  const dakika = Math.floor((toplamSaniye % 3600) / 60);
+  const saniye = toplamSaniye % 60;
+  return `${saat} saat, ${dakika} dakika, ${saniye} saniye`;
+}
+
+// ==========================================
+// ZENGİN DURUM SAYFASI (kekmcbot.onrender.com)
+// ==========================================
+const app = express();
+app.get('/', (req, res) => {
+  const durumRenk = botSunucuda ? "#4ade80" : "#f59e0b";
+  const durumYazi = botSunucuda ? "🟢 Sunucuda Aktif" : `🟡 ${sonDurum}`;
+
+  res.send(`
+    <!DOCTYPE html>
+    <html lang="tr">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta http-equiv="refresh" content="15">
+      <title>KEKMCBOT | Canlı Durum Paneli</title>
+      <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background: #0d0f14; color: #f1f5f9; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .panel { max-width: 650px; width: 100%; background: #151922; border: 1px solid #252c3d; border-radius: 16px; padding: 28px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+        h1 { color: #f59e0b; font-size: 2rem; margin-bottom: 6px; text-align: center; }
+        .alt-baslik { text-align: center; color: #94a3b8; margin-bottom: 22px; font-size: 0.95rem; }
+        .durum-kutusu { background: #1c2230; border-left: 4px solid ${durumRenk}; padding: 14px 18px; border-radius: 10px; margin-bottom: 20px; font-weight: bold; font-size: 1.05rem; color: ${durumRenk}; }
+        .bilgi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kutu { background: #1c2230; padding: 14px; border-radius: 10px; border: 1px solid #2d364c; }
+        .etiket { color: #94a3b8; font-size: 0.85rem; display: block; margin-bottom: 4px; }
+        .deger { color: #fff; font-weight: bold; font-size: 1rem; }
+        h2 { color: #f59e0b; font-size: 1.15rem; margin-bottom: 10px; }
+        ul { list-style: none; background: #1c2230; padding: 16px; border-radius: 10px; border: 1px solid #2d364c; margin-bottom: 20px; }
+        li { padding: 6px 0; border-bottom: 1px solid #283044; font-size: 0.92rem; color: #cbd5e1; }
+        li:last-child { border-bottom: none; }
+        code { background: #0d0f14; color: #fbbf24; padding: 2px 6px; border-radius: 5px; }
+        .butonlar { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn { flex: 1; text-align: center; padding: 12px; border-radius: 10px; text-decoration: none; font-weight: bold; font-size: 0.95rem; }
+        .btn-dc { background: #5865F2; color: #fff; }
+        .btn-site { background: #f59e0b; color: #000; }
+        .alt-not { text-align: center; color: #64748b; font-size: 0.8rem; margin-top: 18px; }
+      </style>
+    </head>
+    <body>
+      <div class="panel">
+        <h1>🤖 KEKMCBOT</h1>
+        <p class="alt-baslik">KEKMC 7/24 AFK, Bilgilendirme ve Yetki Sistemi</p>
+
+        <div class="durum-kutusu">${durumYazi}</div>
+
+        <div class="bilgi-grid">
+          <div class="kutu"><span class="etiket">Sunucu IP Adresi</span><span class="deger">${AYARLAR.serverHost}</span></div>
+          <div class="kutu"><span class="etiket">Sürüm & Altyapı</span><span class="deger">Java 1.21.11 (Fabric)</span></div>
+          <div class="kutu"><span class="etiket">Bot Kullanıcı Adı</span><span class="deger">${AYARLAR.botUsername}</span></div>
+          <div class="kutu"><span class="etiket">Kesintisiz Çalışma Süresi</span><span class="deger">${calismaSuresi()}</span></div>
+        </div>
+
+        <h2>⚡ Aktif Özellikler & Komutlar</h2>
+        <ul>
+          <li><strong>Otomatik VIP Verme (Sadece ${YETKILI_OYUNCU}):</strong> <code>vip ver</code>, <code>avip ver</code>, <code>mvip ver</code></li>
+          <li><strong>Oyuncu Bilgilendirmeleri:</strong> Sohbette <code>ip</code>, <code>sürüm</code>, <code>discord</code>, <code>kural</code>, <code>vip</code>, <code>oyun</code></li>
+          <li><strong>Anti-AFK Koruması:</strong> Otomatik zıplama, eğilme ve bağlantı kopunca yeniden girme</li>
+        </ul>
+
+        <div class="butonlar">
+          <a class="btn btn-dc" href="https://discord.gg" target="_blank">Discord Sunucusu</a>
+          <a class="btn btn-site" href="https://netlify.app" target="_blank">KEKMC Web Sitesi</a>
+        </div>
+
+        <p class="alt-not">Sayfa her 15 saniyede bir otomatik yenilenir.</p>
+      </div>
+    </body>
+    </html>
+  `);
+});
+
+app.listen(process.env.PORT || 3000, () => {
+  console.log('🌐 Web sunucusu başlatıldı.');
+});
+
+// ==========================================
+// MİNECRAFT BOT SİSTEMİ
+// ==========================================
 function createBot() {
   const currentBot = mineflayer.createBot({
     host: AYARLAR.serverHost,
@@ -46,6 +130,8 @@ function createBot() {
   bot = currentBot;
 
   currentBot.on('spawn', () => {
+    botSunucuda = true;
+    sonDurum = "Sunucuda Aktif";
     reconnectAttempts = 0;
     console.log(`✅ ${AYARLAR.botUsername} sunucuya giriş yaptı!`);
     currentBot.setControlState('sneak', true);
@@ -68,7 +154,6 @@ function createBot() {
     const temizMesaj = message.trim();
     const parcalar = temizMesaj.split(/\s+/);
 
-    // 1. Sadece Mirac237824 yazdığında VIP verir (diğerleri yazarsa hiçbir şey yapmaz)
     if (username === YETKILI_OYUNCU && parcalar.length >= 3) {
       const grup = parcalar[0].toLowerCase();
       const komut = parcalar[1].toLowerCase();
@@ -85,7 +170,6 @@ function createBot() {
       }
     }
 
-    // 2. Herkesin sorduğu bilgilendirme sorularını cevaplar
     const simdi = Date.now();
     if (simdi - sonCevapZamani < 3000) return;
 
@@ -105,14 +189,20 @@ function createBot() {
   });
 
   currentBot.on('kicked', (reason) => {
+    botSunucuda = false;
+    sonDurum = "Sunucudan atıldı, tekrar bağlanıyor...";
     console.log('🚫 Sunucudan atıldı:', reason);
   });
 
   currentBot.on('error', (err) => {
+    botSunucuda = false;
+    sonDurum = "Bağlantı bekleniyor (Sunucu kapalı olabilir)";
     console.error('⚠️ Hata:', err.message);
   });
 
   currentBot.on('end', () => {
+    botSunucuda = false;
+    sonDurum = "Yeniden bağlanılıyor...";
     clearInterval(antiAfkTimer);
     if (bot === currentBot) bot = undefined;
     console.log('⛔️ Bağlantı kesildi, yeniden bağlanılıyor...');
