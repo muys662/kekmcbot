@@ -40,6 +40,7 @@ const AYARLAR = {
 
 let bot, botSunucuda = false, sonDurum = "Sunucuya bağlanılıyor...", baslangicZamani = Date.now(), reconnectAttempts = 0, antiAfkTimer, boxpvpKorumaTimer, sonCevapZamani = 0;
 let sonMesajlar = [];
+let manuelDurduruldu = false;
 
 function logEkle(metin) {
   const saat = new Date().toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul' });
@@ -72,24 +73,46 @@ app.get('/canli', (req, res) => {
 app.get('/', (req, res) => {
   const durumRenk = botSunucuda ? "#4ade80" : "#f59e0b";
   const durumYazi = botSunucuda ? "🟢 Sunucuda Aktif" : "🟡 " + sonDurum;
-  const bilgi = req.query.msg === 'ok' ? '<div style="color:#4ade80;font-size:0.85rem;margin-bottom:8px;">✅ Komut gönderildi!</div>' : (req.query.msg === 'err' ? '<div style="color:#f87171;font-size:0.85rem;margin-bottom:8px;">❌ Hatalı şifre veya bot çevrimdışı!</div>' : '');
+  const bilgi = req.query.msg === 'ok' ? '<div style="color:#4ade80;font-size:0.85rem;margin-bottom:8px;">✅ İşlem başarılı!</div>' : (req.query.msg === 'err' ? '<div style="color:#f87171;font-size:0.85rem;margin-bottom:8px;">❌ Hatalı şifre veya işlem geçersiz!</div>' : '');
 
   const html = [
     '<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">',
     '<title>KEKMCBOT | Canlı Durum Paneli</title>',
-    '<style>*{box-sizing:border-box;margin:0;padding:0;font-family:"Segoe UI",system-ui,sans-serif}body{background:#0d0f14;color:#f1f5f9;padding:20px;display:flex;justify-content:center;align-items:center;min-height:100vh}.panel{max-width:650px;width:100%;background:#151922;border:1px solid #252c3d;border-radius:16px;padding:28px;box-shadow:0 10px 30px rgba(0,0,0,0.4)}h1{color:#f59e0b;font-size:2rem;margin-bottom:6px;text-align:center}.alt-baslik{text-align:center;color:#94a3b8;margin-bottom:22px;font-size:0.95rem}.durum-kutusu{background:#1c2230;border-left:4px solid ' + durumRenk + ';padding:14px 18px;border-radius:10px;margin-bottom:20px;font-weight:bold;font-size:1.05rem;color:' + durumRenk + '}.bilgi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:20px}.kutu{background:#1c2230;padding:14px;border-radius:10px;border:1px solid #2d364c}.etiket{color:#94a3b8;font-size:0.85rem;display:block;margin-bottom:4px}.deger{color:#fff;font-weight:bold;font-size:1rem}h2{color:#f59e0b;font-size:1.15rem;margin-bottom:10px}ul{list-style:none;background:#1c2230;padding:16px;border-radius:10px;border:1px solid #2d364c;margin-bottom:20px}li{padding:6px 0;border-bottom:1px solid #283044;font-size:0.92rem;color:#cbd5e1}li:last-child{border-bottom:none}code{background:#0d0f14;color:#fbbf24;padding:2px 6px;border-radius:5px}.butonlar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.btn{flex:1;text-align:center;padding:12px;border-radius:10px;text-decoration:none;font-weight:bold;font-size:0.95rem}.btn-dc{background:#5865F2;color:#fff}.btn-site{background:#f59e0b;color:#000}.canli-ekran{background:#0d0f14;border:1px solid #2d364c;border-radius:10px;padding:12px;margin-bottom:16px;font-family:monospace;font-size:0.85rem;color:#94a3b8;max-height:170px;overflow-y:auto}.kurucu-kutu{background:#1c2230;padding:14px;border-radius:10px;border:1px solid #2d364c;margin-bottom:12px}.kurucu-form{display:flex;gap:8px;flex-wrap:wrap}.kurucu-form input,.yon-input{flex:1;min-width:130px;padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#0d0f14;color:#fff;font-size:0.88rem}.kurucu-form button,.yon-btn{padding:10px;border:none;border-radius:8px;background:#f59e0b;color:#000;font-weight:bold;cursor:pointer;font-size:0.88rem}.yon-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:280px;margin:10px auto 0}.alt-not{text-align:center;color:#64748b;font-size:0.8rem;margin-top:16px}</style></head>',
+    '<style>*{box-sizing:border-box;margin:0;padding:0;font-family:"Segoe UI",system-ui,sans-serif}body{background:#0d0f14;color:#f1f5f9;padding:20px;display:flex;justify-content:center;align-items:center;min-height:100vh}.panel{max-width:650px;width:100%;background:#151922;border:1px solid #252c3d;border-radius:16px;padding:28px;box-shadow:0 10px 30px rgba(0,0,0,0.4)}h1{color:#f59e0b;font-size:2rem;margin-bottom:6px;text-align:center}.alt-baslik{text-align:center;color:#94a3b8;margin-bottom:22px;font-size:0.95rem}.durum-kutusu{background:#1c2230;border-left:4px solid ' + durumRenk + ';padding:14px 18px;border-radius:10px;margin-bottom:20px;font-weight:bold;font-size:1.05rem;color:' + durumRenk + '}.bilgi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:20px}.kutu{background:#1c2230;padding:14px;border-radius:10px;border:1px solid #2d364c}.etiket{color:#94a3b8;font-size:0.85rem;display:block;margin-bottom:4px}.deger{color:#fff;font-weight:bold;font-size:1rem}h2{color:#f59e0b;font-size:1.15rem;margin-bottom:10px}.butonlar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.btn{flex:1;text-align:center;padding:12px;border-radius:10px;text-decoration:none;font-weight:bold;font-size:0.95rem}.btn-dc{background:#5865F2;color:#fff}.btn-site{background:#f59e0b;color:#000}.canli-ekran{background:#0d0f14;border:1px solid #2d364c;border-radius:10px;padding:12px;margin-bottom:16px;font-family:monospace;font-size:0.85rem;color:#94a3b8;max-height:170px;overflow-y:auto}.kurucu-kutu{background:#1c2230;padding:14px;border-radius:10px;border:1px solid #2d364c;margin-bottom:12px}.kurucu-form{display:flex;gap:8px;flex-wrap:wrap}.kurucu-form input,.yon-input{flex:1;min-width:130px;padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#0d0f14;color:#fff;font-size:0.88rem}.kurucu-form button,.yon-btn{padding:10px;border:none;border-radius:8px;background:#f59e0b;color:#000;font-weight:bold;cursor:pointer;font-size:0.88rem}.yon-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:280px;margin:10px auto 0}.alt-not{text-align:center;color:#64748b;font-size:0.8rem;margin-top:16px}</style></head>',
     '<body><div class="panel"><h1>🤖 KEKMCBOT</h1><p class="alt-baslik">KEKMC 7/24 AFK, Bilgilendirme ve Yetki Sistemi</p>',
     '<div class="durum-kutusu">' + durumYazi + '</div>',
     '<div class="bilgi-grid"><div class="kutu"><span class="etiket">Sunucu IP Adresi</span><span class="deger">' + AYARLAR.serverHost + '</span></div><div class="kutu"><span class="etiket">Sürüm & Altyapı</span><span class="deger">Java 1.21.11 (Fabric)</span></div><div class="kutu"><span class="etiket">Bot Konum & Durum</span><span class="deger" id="konum-bilgi">Yükleniyor...</span></div><div class="kutu"><span class="etiket">Kesintisiz Çalışma Süresi</span><span class="deger">' + calismaSuresi() + '</span></div></div>',
     '<h2>📺 Canlı Bot Ekranı & Sohbet Akışı</h2><div class="canli-ekran" id="canli-sohbet">Canlı veriler bekleniyor...</div>',
-    '<div class="kurucu-kutu" style="text-align:center;"><div style="margin-bottom:8px;color:#f59e0b;font-weight:bold;">🎮 Bot Uzaktan Kontrol (Yön Tuşları)</div><input type="password" id="yon-sifre" class="yon-input" placeholder="Kurucu Şifresi"><div class="yon-grid"><button type="button" class="yon-btn" onclick="yon(\'soladon\')">↺ Sol Bak</button><button type="button" class="yon-btn" onclick="yon(\'ileri\')">⬆️ İleri</button><button type="button" class="yon-btn" onclick="yon(\'sagadon\')">↻ Sağ Bak</button><button type="button" class="yon-btn" onclick="yon(\'sol\')">⬅️ Sol</button><button type="button" class="yon-btn" onclick="yon(\'zipla\')">🦘 Zıpla</button><button type="button" class="yon-btn" onclick="yon(\'sag\')">➡️ Sağ</button><button type="button" class="yon-btn" onclick="yon(\'egil\')">⬇️ Eğil</button><button type="button" class="yon-btn" onclick="yon(\'geri\')">⬇️ Geri</button><button type="button" class="yon-btn" onclick="yon(\'dur\')" style="background:#ef4444;color:#fff;">⏹ Dur</button></div></div>',
+    '<div class="kurucu-kutu" style="text-align:center;"><div style="margin-bottom:8px;color:#f59e0b;font-weight:bold;">🎮 Bot Uzaktan Kontrol & Bağlantı</div><input type="password" id="yon-sifre" class="yon-input" placeholder="Kurucu Şifresi"><div style="display:flex;gap:8px;max-width:280px;margin:8px auto 0;"><button type="button" class="yon-btn" style="flex:1;background:#22c55e;color:#fff;" onclick="baglanti(\'gir\')">🟢 Sunucuya Sok</button><button type="button" class="yon-btn" style="flex:1;background:#ef4444;color:#fff;" onclick="baglanti(\'cik\')">🔴 Sunucudan Çıkart</button></div><div class="yon-grid"><button type="button" class="yon-btn" onclick="yon(\'soladon\')">↺ Sol Bak</button><button type="button" class="yon-btn" onclick="yon(\'ileri\')">⬆️ İleri</button><button type="button" class="yon-btn" onclick="yon(\'sagadon\')">↻ Sağ Bak</button><button type="button" class="yon-btn" onclick="yon(\'sol\')">⬅️ Sol</button><button type="button" class="yon-btn" onclick="yon(\'zipla\')">🦘 Zıpla</button><button type="button" class="yon-btn" onclick="yon(\'sag\')">➡️ Sağ</button><button type="button" class="yon-btn" onclick="yon(\'egil\')">⬇️ Eğil</button><button type="button" class="yon-btn" onclick="yon(\'geri\')">⬇️ Geri</button><button type="button" class="yon-btn" onclick="yon(\'dur\')" style="background:#ef4444;color:#fff;">⏹ Dur</button></div></div>',
     '<div class="kurucu-kutu">' + bilgi + '<form class="kurucu-form" method="POST" action="/komut"><input type="password" name="sifre" placeholder="Şifre" required><input type="text" name="komut" placeholder="Bota yazdırılacak komut/mesaj..." required><button type="submit">Gönder</button></form></div>',
     '<div class="butonlar"><a class="btn btn-dc" href="' + AYARLAR.dcLink + '" target="_blank">Discord Sunucusu</a><a class="btn btn-site" href="' + AYARLAR.siteLink + '" target="_blank">KEKMC Web Sitesi</a></div>',
     '<p class="alt-not">KEKMC Yönetim Paneli</p></div>',
-    '<script>setInterval(()=>{fetch("/canli").then(r=>r.json()).then(d=>{document.getElementById("konum-bilgi").innerText=d.konum+" | ❤️"+d.can+" | Aktif: "+d.oyuncular.length;document.getElementById("canli-sohbet").innerHTML=d.mesajlar.length?d.mesajlar.join("<br>"):"Henüz mesaj yok...";})},3000);function yon(h){const s=document.getElementById("yon-sifre").value||document.querySelector("input[name=sifre]").value;fetch("/hareket",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"sifre="+encodeURIComponent(s)+"&yon="+h}).then(r=>{if(!r.ok)alert("Hatalı şifre veya bot çevrimdışı!");});}</script>',
+    '<script>setInterval(()=>{fetch("/canli").then(r=>r.json()).then(d=>{document.getElementById("konum-bilgi").innerText=d.konum+" | ❤️"+d.can+" | Aktif: "+d.oyuncular.length;document.getElementById("canli-sohbet").innerHTML=d.mesajlar.length?d.mesajlar.join("<br>"):"Henüz mesaj yok...";})},3000);function yon(h){const s=document.getElementById("yon-sifre").value||document.querySelector("input[name=sifre]").value;fetch("/hareket",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"sifre="+encodeURIComponent(s)+"&yon="+h}).then(r=>{if(!r.ok)alert("Hatalı şifre veya bot çevrimdışı!");});}function baglanti(islem){const s=document.getElementById("yon-sifre").value||document.querySelector("input[name=sifre]").value;fetch("/baglanti",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"sifre="+encodeURIComponent(s)+"&islem="+islem}).then(r=>{if(r.ok)location.href="/?msg=ok";else alert("Hatalı şifre!");});}</script>',
     '</body></html>'
   ].join('');
   res.send(html);
+});
+
+app.post('/baglanti', (req, res) => {
+  const { sifre, islem } = req.body;
+  if (sifre !== ADMIN_SIFRE) return res.sendStatus(403);
+  if (islem === 'cik') {
+    manuelDurduruldu = true;
+    sonDurum = "Yönetici tarafından çıkarıldı";
+    logEkle("Bot yönetici komutuyla sunucudan çıkarıldı.");
+    if (bot) { bot.quit(); bot = undefined; }
+    botSunucuda = false;
+    return res.sendStatus(200);
+  }
+  if (islem === 'gir') {
+    manuelDurduruldu = false;
+    reconnectAttempts = 0;
+    sonDurum = "Sunucuya bağlanılıyor...";
+    logEkle("Bot sunucuya sokuluyor...");
+    if (!bot) createBot();
+    return res.sendStatus(200);
+  }
+  return res.sendStatus(400);
 });
 
 app.post('/komut', (req, res) => {
@@ -134,6 +157,7 @@ function boxpvpKorumaBaslat(currentBot) {
 }
 
 function createBot() {
+  if (manuelDurduruldu) return;
   const currentBot = mineflayer.createBot({
     host: AYARLAR.serverHost,
     port: AYARLAR.serverPort,
@@ -261,10 +285,14 @@ function createBot() {
   currentBot.on('end', () => {
     if (bot !== currentBot) return;
     botSunucuda = false;
-    sonDurum = "Yeniden bağlanılıyor...";
     clearInterval(antiAfkTimer);
     clearInterval(boxpvpKorumaTimer);
     bot = undefined;
+    if (manuelDurduruldu) {
+      sonDurum = "Yönetici tarafından çıkarıldı";
+      return;
+    }
+    sonDurum = "Yeniden bağlanılıyor...";
     const delay = Math.min(5000 * 2 ** reconnectAttempts, 60000);
     reconnectAttempts += 1;
     setTimeout(createBot, delay);
