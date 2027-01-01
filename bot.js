@@ -9,226 +9,105 @@ const AYARLAR = {
   botUsername: "KEKMCBOT",
   botChunk: 1,
   kurucuCevaplar: {
-    "sa": "As kral hoş geldin, sunucu sana emanet!",
-    "selam": "Aleykümselam patron, hoş geldin!",
-    "merhaba": "Merhaba kurucum, yine ortalığı yakıyorsun!",
-    "naber": "İyidir kral, 7/24 nöbetteyim. Senden naber?",
-    "nasılsın": "Sen sunucuya girince daha iyi oldum patron!",
-    "bot": "Emret kurucum, bir isteğin mi var?",
-    "eyvallah": "Ne demek patron, görevimiz!",
-    "görüşürüz": "Görüşürüz kral, gözüm sunucuda merak etme!"
+    "sa": ["As kral hos geldin, sunucu sana emanet!", "Aleykumselam buyuk patron, hos geldin!", "As kurucum, her sey kontrolum altinda."],
+    "selam": ["Aleykumselam patron, nasil gidiyor?", "Selamlar kral, sunucu seninle canlandi!", "Hos geldin kurucum, emirlerini bekliyorum!"],
+    "merhaba": ["Merhaba kurucum, yine ortaligi yakiyorsun!", "Merhaba patron! Bugun ne yenilikler yapiyoruz?"],
+    "naber": ["Iyidir kral, 7/24 nobetteyim. Senden naber?", "Bomba gibiyim patron, sunucuyu bekliyorum. Senden naber?"],
+    "nasilsin": ["Sen sunucuya girince daha iyi oldum patron! Sen nasilsin?", "Keyfim yerinde kral! Senden naber?"],
+    "bot": ["Efendim kurucum, bir istegin mi var?", "Emret patron, dinliyorum seni!", "Buradayim kral, bir emrin mi var?"],
+    "adamsin": ["O senin kralligin patron, eyvallah!", "Senin yaninda lafimiz mi olur kurucum!"],
+    "eyvallah": ["Ne demek patron, gorevimiz her zaman!", "Lafi bile olmaz kral, her zaman yanindayım."],
+    "gorusuruz": ["Gorusuruz kral, gozum sunucuda merak etme!", "Allah'a emanet patron, ben nobete devam ediyorum!"],
+    "bb": ["Gorusuruz kurucum, kendine iyi bak!", "Iyi dinlenmeler patron, sunucu emin ellerde!"]
   },
   cevaplar: {
-    "ip": "Sunucu IP adresimiz: kekmc.mcsh.gg",
-    "sürüm": "Sunucumuz Java 1.21.11 Fabric sürümündedir.",
-    "discord": "Resmi Discord sunucumuz: https://discord.gg",
+    "ip": "Buyur dostum, sunucu IP adresimiz: kekmc.mcsh.gg",
+    "surum": "Sunucumuz Java 1.21.11 Fabric surumunde calisiyor!",
+    "discord": "Discord sunucumuz: https://discord.gg",
     "dc": "Resmi Discord sunucumuz: https://discord.gg",
-    "kural": "Kurallar: Saygı kurallarını aşmamak, tamamen CAPS (büyük harf) yazmamak ve harf uzatmamak!",
-    "vip": "VIP, AVIP ve MVIP almak veya bilgi için Discord sunucumuza gelebilirsin: https://discord.gg",
-    "oyun": "Sunucumuzda ASMP (Aktif), Prison, MMORPG, Skyblock ve BoxPVP oyun modları bulunmaktadır.",
-    "yardım": "Komutlar için /help yazabilir veya Discord'dan yetkililere ulaşabilirsin.",
-    "merhaba": "Merhaba! KEKMC sunucusuna hoş geldin!",
-    "selam": "Aleykümselam, KEKMC'ye hoş geldin!",
-    "sa": "Aleykümselam, KEKMC'ye hoş geldin!"
+    "kural": "Saygiyi bozmuyoruz, CAPS yazmiyoruz ve harf uzatmiyoruz. Iyi eglenceler!",
+    "vip": "VIP, MVIP, AVIP ve KEKVIP ayricaliklari icin Discord sunucumuza bekleriz: https://discord.gg",
+    "oyun": "Sunucumuzda ASMP ve BoxPVP aktif; Prison, MMORPG ve Skyblock cok yakinda!",
+    "yardim": "Takildigin bir yer olursa /help yazabilir veya Discord'dan ulasabilirsin!",
+    "merhaba": "Merhaba, KEKMC ailesine hos geldin! Keyifli oyunlar.",
+    "selam": "Aleykumselam dostum, KEKMC'ye hos geldin!",
+    "sa": "Aleykumselam kral, KEKMC'ye hos geldin!"
   }
 };
 
-let bot;
-let botSunucuda = false;
-let sonDurum = "Sunucuya bağlanılıyor...";
-let baslangicZamani = Date.now();
-let reconnectAttempts = 0;
-let antiAfkTimer;
-let sonCevapZamani = 0;
+const RASTGELE_KARSILAMA = [
+  "Aramiza hos geldin {oyuncu}! Keyifli oyunlar dilerim.",
+  "Selam {oyuncu}, KEKMC'ye hos geldin! Bir seye ihtiyacin olursa buradayim.",
+  "Vay kimler gelmis! Hos geldin {oyuncu}, iyi eglenceler!"
+];
 
+let bot, botSunucuda = false, sonDurum = "Sunucuya baglaniliyor...", baslangicZamani = Date.now(), reconnectAttempts = 0, antiAfkTimer, sonCevapZamani = 0;
+
+function rastgeleSec(liste) { return liste.at(Math.floor(Math.random() * liste.length)); }
 function calismaSuresi() {
-  const toplamSaniye = Math.floor((Date.now() - baslangicZamani) / 1000);
-  const saat = Math.floor(toplamSaniye / 3600);
-  const dakika = Math.floor((toplamSaniye % 3600) / 60);
-  const saniye = toplamSaniye % 60;
-  return `${saat} saat, ${dakika} dakika, ${saniye} saniye`;
+  const s = Math.floor((Date.now() - baslangicZamani) / 1000);
+  return Math.floor(s / 3600) + " saat, " + Math.floor((s % 3600) / 60) + " dakika, " + (s % 60) + " saniye";
 }
-
 const app = express();
 app.get('/', (req, res) => {
-  const durumRenk = botSunucuda ? "#4ade80" : "#f59e0b";
-  const durumYazi = botSunucuda ? "🟢 Sunucuda Aktif" : `🟡 ${sonDurum}`;
-
-  res.send(`
-    <!DOCTYPE html>
-    <html lang="tr">
-    <head>
-      <meta charset="UTF-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <meta http-equiv="refresh" content="15">
-      <title>KEKMCBOT | Canlı Durum Paneli</title>
-      <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-        body { background: #0d0f14; color: #f1f5f9; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
-        .panel { max-width: 650px; width: 100%; background: #151922; border: 1px solid #252c3d; border-radius: 16px; padding: 28px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
-        h1 { color: #f59e0b; font-size: 2rem; margin-bottom: 6px; text-align: center; }
-        .alt-baslik { text-align: center; color: #94a3b8; margin-bottom: 22px; font-size: 0.95rem; }
-        .durum-kutusu { background: #1c2230; border-left: 4px solid ${durumRenk}; padding: 14px 18px; border-radius: 10px; margin-bottom: 20px; font-weight: bold; font-size: 1.05rem; color: ${durumRenk}; }
-        .bilgi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 20px; }
-        .kutu { background: #1c2230; padding: 14px; border-radius: 10px; border: 1px solid #2d364c; }
-        .etiket { color: #94a3b8; font-size: 0.85rem; display: block; margin-bottom: 4px; }
-        .deger { color: #fff; font-weight: bold; font-size: 1rem; }
-        h2 { color: #f59e0b; font-size: 1.15rem; margin-bottom: 10px; }
-        ul { list-style: none; background: #1c2230; padding: 16px; border-radius: 10px; border: 1px solid #2d364c; margin-bottom: 20px; }
-        li { padding: 6px 0; border-bottom: 1px solid #283044; font-size: 0.92rem; color: #cbd5e1; }
-        li:last-child { border-bottom: none; }
-        code { background: #0d0f14; color: #fbbf24; padding: 2px 6px; border-radius: 5px; }
-        .butonlar { display: flex; gap: 10px; flex-wrap: wrap; }
-        .btn { flex: 1; text-align: center; padding: 12px; border-radius: 10px; text-decoration: none; font-weight: bold; font-size: 0.95rem; }
-        .btn-dc { background: #5865F2; color: #fff; }
-        .btn-site { background: #f59e0b; color: #000; }
-        .alt-not { text-align: center; color: #64748b; font-size: 0.8rem; margin-top: 18px; }
-      </style>
-    </head>
-    <body>
-      <div class="panel">
-        <h1>🤖 KEKMCBOT</h1>
-        <p class="alt-baslik">KEKMC 7/24 AFK, Bilgilendirme ve Yetki Sistemi</p>
-
-        <div class="durum-kutusu">${durumYazi}</div>
-
-        <div class="bilgi-grid">
-          <div class="kutu"><span class="etiket">Sunucu IP Adresi</span><span class="deger">${AYARLAR.serverHost}</span></div>
-          <div class="kutu"><span class="etiket">Sürüm & Altyapı</span><span class="deger">Java 1.21.11 (Fabric)</span></div>
-          <div class="kutu"><span class="etiket">Bot Kullanıcı Adı</span><span class="deger">${AYARLAR.botUsername}</span></div>
-          <div class="kutu"><span class="etiket">Kesintisiz Çalışma Süresi</span><span class="deger">${calismaSuresi()}</span></div>
-        </div>
-
-        <h2>⚡ Aktif Özellikler & Komutlar</h2>
-        <ul>
-          <li><strong>Otomatik VIP Verme (Sadece ${YETKILI_OYUNCU}):</strong> <code>vip ver</code>, <code>avip ver</code>, <code>mvip ver</code></li>
-          <li><strong>Kurucu Özel Sohbet:</strong> <code>sa</code>, <code>naber</code>, <code>bot</code> gibi mesajlara samimi yanıtlar</li>
-          <li><strong>Oyuncu Bilgilendirmeleri:</strong> <code>ip</code>, <code>sürüm</code>, <code>discord</code>, <code>kural</code>, <code>vip</code>, <code>oyun</code></li>
-        </ul>
-
-        <div class="butonlar">
-          <a class="btn btn-dc" href="https://discord.gg" target="_blank">Discord Sunucusu</a>
-          <a class="btn btn-site" href="https://netlify.app" target="_blank">KEKMC Web Sitesi</a>
-        </div>
-
-        <p class="alt-not">Sayfa her 15 saniyede bir otomatik yenilenir.</p>
-      </div>
-    </body>
-    </html>
-  `);
+  const r = botSunucuda ? "#4ade80" : "#f59e0b";
+  const y = botSunucuda ? "Sunucuda Aktif" : sonDurum;
+  res.send('<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><meta http-equiv="refresh" content="15"><title>KEKMCBOT</title><style>body{background:#0d0f14;color:#f1f5f9;font-family:sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh}.panel{max-width:600px;width:100%;background:#151922;border:1px solid #252c3d;border-radius:16px;padding:24px}h1{color:#f59e0b;text-align:center}.durum{background:#1c2230;border-left:4px solid ' + r + ';padding:14px;border-radius:8px;margin:16px 0;color:' + r + ';font-weight:bold}.kutu{background:#1c2230;padding:12px;border-radius:8px;margin-bottom:8px}</style></head><body><div class="panel"><h1>KEKMCBOT</h1><div class="durum">' + y + '</div><div class="kutu">IP: ' + AYARLAR.serverHost + ' | Surum: 1.21.11 Fabric</div><div class="kutu">Calisma Suresi: ' + calismaSuresi() + '</div></div></body></html>');
 });
-
-app.listen(process.env.PORT || 3000, () => {
-  console.log('🌐 Web sunucusu başlatıldı.');
-});
+app.listen(process.env.PORT || 3000);
 
 function createBot() {
-  const currentBot = mineflayer.createBot({
-    host: AYARLAR.serverHost,
-    port: AYARLAR.serverPort,
-    username: AYARLAR.botUsername,
-    auth: 'offline',
-    version: false,
-    viewDistance: AYARLAR.botChunk
-  });
-
+  const currentBot = mineflayer.createBot({ host: AYARLAR.serverHost, port: AYARLAR.serverPort, username: AYARLAR.botUsername, auth: 'offline', version: false, viewDistance: AYARLAR.botChunk });
   bot = currentBot;
 
   currentBot.on('spawn', () => {
-    botSunucuda = true;
-    sonDurum = "Sunucuda Aktif";
-    reconnectAttempts = 0;
-    console.log(`✅ ${AYARLAR.botUsername} sunucuya giriş yaptı!`);
+    botSunucuda = true; sonDurum = "Sunucuda Aktif"; reconnectAttempts = 0;
     currentBot.setControlState('sneak', true);
-
     clearInterval(antiAfkTimer);
     antiAfkTimer = setInterval(() => {
       if (bot !== currentBot || !currentBot.entity) return;
       currentBot.setControlState('jump', true);
-      setTimeout(() => {
-        if (bot === currentBot && currentBot.entity) {
-          currentBot.setControlState('jump', false);
-        }
-      }, 500);
+      setTimeout(() => { if (bot === currentBot && currentBot.entity) currentBot.setControlState('jump', false); }, 500);
     }, 15000);
+  });
+
+  currentBot.on('playerJoined', (player) => {
+    if (!botSunucuda || player.username === currentBot.username) return;
+    setTimeout(() => {
+      if (bot !== currentBot || !currentBot.entity) return;
+      if (player.username === YETKILI_OYUNCU) currentBot.chat('Buyuk patron ' + YETKILI_OYUNCU + ' sunucuya giris yapti, hos geldin kral!');
+      else currentBot.chat(rastgeleSec(RASTGELE_KARSILAMA).replace("{oyuncu}", player.username));
+    }, 1500);
   });
 
   currentBot.on('chat', (username, message) => {
     if (username === currentBot.username) return;
-
-    const temizMesaj = message.trim();
-    const parcalar = temizMesaj.split(/\s+/);
-    const mesajKucuk = temizMesaj.toLowerCase();
-
-    if (username === YETKILI_OYUNCU && parcalar.length >= 3) {
-      const grup = parcalar[0].toLowerCase();
-      const komut = parcalar[1].toLowerCase();
-      const hedefOyuncu = parcalar[2];
-
-      if ((grup === 'vip' || grup === 'avip' || grup === 'mvip') && komut === 'ver') {
-        currentBot.chat(`/lp user ${hedefOyuncu} parent set ${grup}`);
-        setTimeout(() => {
-          if (bot === currentBot && currentBot.entity) {
-            currentBot.chat(`✅ Emrin olur kral! ${hedefOyuncu} adlı oyuncuya ${grup.toUpperCase()} yetkisi verildi!`);
-          }
-        }, 800);
-        return;
-      }
+    const temiz = message.trim(), parcalar = temiz.split(/\s+/), kucuk = temiz.toLowerCase();
+    const gruplar = ['vip', 'mvip', 'avip', 'kekvip', 'youtuber', 'medya', 'admin'];
+    if (username === YETKILI_OYUNCU && parcalar.length >= 3 && gruplar.includes(parcalar.at(0).toLowerCase()) && parcalar.at(1).toLowerCase() === 'ver') {
+      const g = parcalar.at(0).toLowerCase(), h = parcalar.at(2);
+      currentBot.chat('/lp user ' + h + ' parent set ' + g);
+      setTimeout(() => { if (bot === currentBot && currentBot.entity) currentBot.chat('Emrin olur kral! ' + h + ' dostumuza ' + g.toUpperCase() + ' rutbesi verildi!'); }, 800);
+      return;
     }
-
     const simdi = Date.now();
-    if (simdi - sonCevapZamani < 3000) return;
-
+    if (simdi - sonCevapZamani < 2500) return;
     if (username === YETKILI_OYUNCU) {
-      for (const [anahtar, cevap] of Object.entries(AYARLAR.kurucuCevaplar)) {
-        if (mesajKucuk === anahtar || mesajKucuk.includes(anahtar)) {
-          sonCevapZamani = simdi;
-          setTimeout(() => {
-            if (bot === currentBot && currentBot.entity) {
-              currentBot.chat(cevap);
-            }
-          }, 800);
-          return;
-        }
+      for (const [k, v] of Object.entries(AYARLAR.kurucuCevaplar)) {
+        if (kucuk === k || kucuk.includes(k)) { sonCevapZamani = simdi; setTimeout(() => { if (bot === currentBot && currentBot.entity) currentBot.chat(rastgeleSec(v)); }, 900); return; }
       }
     }
-
-    for (const [anahtar, cevap] of Object.entries(AYARLAR.cevaplar)) {
-      if (mesajKucuk.includes(anahtar.toLowerCase())) {
-        sonCevapZamani = simdi;
-        setTimeout(() => {
-          if (bot === currentBot && currentBot.entity) {
-            currentBot.chat(cevap);
-          }
-        }, 1000);
-        break;
-      }
+    for (const [k, v] of Object.entries(AYARLAR.cevaplar)) {
+      if (kucuk.includes(k)) { sonCevapZamani = simdi; setTimeout(() => { if (bot === currentBot && currentBot.entity) currentBot.chat(v); }, 1100); break; }
     }
   });
 
-  currentBot.on('kicked', (reason) => {
-    botSunucuda = false;
-    sonDurum = "Sunucudan atıldı, tekrar bağlanıyor...";
-    console.log('🚫 Sunucudan atıldı:', reason);
-  });
-
-  currentBot.on('error', (err) => {
-    botSunucuda = false;
-    sonDurum = "Bağlantı bekleniyor (Sunucu kapalı olabilir)";
-    console.error('⚠️ Hata:', err.message);
-  });
-
+  currentBot.on('kicked', () => { botSunucuda = false; sonDurum = "Tekrar baglaniyor..."; });
+  currentBot.on('error', () => { botSunucuda = false; sonDurum = "Baglanti bekleniyor..."; });
   currentBot.on('end', () => {
-    botSunucuda = false;
-    sonDurum = "Yeniden bağlanılıyor...";
-    clearInterval(antiAfkTimer);
+    botSunucuda = false; sonDurum = "Yeniden baglaniliyor..."; clearInterval(antiAfkTimer);
     if (bot === currentBot) bot = undefined;
-    console.log('⛔️ Bağlantı kesildi, yeniden bağlanılıyor...');
-
-    const delay = Math.min(5000 * 2 ** reconnectAttempts, 60000);
-    reconnectAttempts += 1;
-    setTimeout(createBot, delay);
+    setTimeout(createBot, Math.min(5000 * 2 ** reconnectAttempts++, 60000));
   });
 }
-
 createBot();
