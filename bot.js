@@ -9,6 +9,8 @@ const AYARLAR = {
   serverPort: 25565,
   botUsername: "KEKMCBOT",
   botChunk: 1,
+  siteLink: "https://store-kekmc.netlify.app/",
+  dcLink: "https://discord.gg/kjcYXzyG6",
   kurucuCevaplar: {
     "sa": "As kral hoş geldin, sunucu sana emanet!",
     "selam": "Aleykümselam patron, hoş geldin!",
@@ -22,11 +24,13 @@ const AYARLAR = {
   cevaplar: {
     "ip": "Sunucu IP adresimiz: kekmc.mcsh.gg",
     "sürüm": "Sunucumuz Java 1.21.11 Fabric sürümündedir.",
-    "discord": "Resmi Discord sunucumuz: https://discord.gg",
-    "dc": "Resmi Discord sunucumuz: https://discord.gg",
+    "site": "Resmi web sitemiz: https://store-kekmc.netlify.app/",
+    "web": "Resmi web sitemiz: https://store-kekmc.netlify.app/",
+    "discord": "Resmi Discord sunucumuz: https://discord.gg/kjcYXzyG6",
+    "dc": "Resmi Discord sunucumuz: https://discord.gg/kjcYXzyG6",
     "kural": "Kurallar: Saygı kurallarını aşmamak, tamamen CAPS (büyük harf) yazmamak ve harf uzatmamak!",
-    "vip": "VIP, AVIP ve MVIP almak veya bilgi için Discord sunucumuza gelebilirsin: https://discord.gg",
-    "oyun": "Sunucumuzda ASMP (Aktif), Prison, MMORPG, Skyblock ve BoxPVP oyun modları bulunmaktadır.",
+    "vip": "VIP, MVIP, AVIP ve KEKVIP almak veya bilgi için Discord sunucumuza gelebilirsin: https://discord.gg/kjcYXzyG6",
+    "oyun": "Sunucumuzda ASMP (Aktif), BoxPVP, Prison, MMORPG ve Skyblock oyun modları bulunmaktadır.",
     "yardım": "Komutlar için /help yazabilir veya Discord'dan yetkililere ulaşabilirsin.",
     "merhaba": "Merhaba! KEKMC sunucusuna hoş geldin!",
     "selam": "Aleykümselam, KEKMC'ye hoş geldin!",
@@ -35,6 +39,13 @@ const AYARLAR = {
 };
 
 let bot, botSunucuda = false, sonDurum = "Sunucuya bağlanılıyor...", baslangicZamani = Date.now(), reconnectAttempts = 0, antiAfkTimer, boxpvpKorumaTimer, sonCevapZamani = 0;
+let sonMesajlar = [];
+
+function logEkle(metin) {
+  const saat = new Date().toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul' });
+  sonMesajlar.push('[' + saat + '] ' + metin);
+  if (sonMesajlar.length > 15) sonMesajlar.shift();
+}
 
 function calismaSuresi() {
   const toplamSaniye = Math.floor((Date.now() - baslangicZamani) / 1000);
@@ -47,6 +58,17 @@ function calismaSuresi() {
 const app = express();
 app.use(express.urlencoded({ extended: true }));
 
+app.get('/canli', (req, res) => {
+  let konum = "Bilinmiyor", can = 20, yemek = 20, oyuncular = [];
+  if (bot && bot.entity) {
+    const p = bot.entity.position;
+    konum = 'X: ' + Math.round(p.x) + ', Y: ' + Math.round(p.y) + ', Z: ' + Math.round(p.z);
+    can = Math.round(bot.health || 20);
+    yemek = Math.round(bot.food || 20);
+    oyuncular = Object.keys(bot.players || {});
+  }
+  res.json({ aktif: botSunucuda, durum: sonDurum, konum, can, yemek, oyuncular, mesajlar: sonMesajlar });
+});
 app.get('/', (req, res) => {
   const durumRenk = botSunucuda ? "#4ade80" : "#f59e0b";
   const durumYazi = botSunucuda ? "🟢 Sunucuda Aktif" : "🟡 " + sonDurum;
@@ -55,22 +77,26 @@ app.get('/', (req, res) => {
   const html = [
     '<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">',
     '<title>KEKMCBOT | Canlı Durum Paneli</title>',
-    '<style>*{box-sizing:border-box;margin:0;padding:0;font-family:"Segoe UI",system-ui,sans-serif}body{background:#0d0f14;color:#f1f5f9;padding:20px;display:flex;justify-content:center;align-items:center;min-height:100vh}.panel{max-width:650px;width:100%;background:#151922;border:1px solid #252c3d;border-radius:16px;padding:28px;box-shadow:0 10px 30px rgba(0,0,0,0.4)}h1{color:#f59e0b;font-size:2rem;margin-bottom:6px;text-align:center}.alt-baslik{text-align:center;color:#94a3b8;margin-bottom:22px;font-size:0.95rem}.durum-kutusu{background:#1c2230;border-left:4px solid ' + durumRenk + ';padding:14px 18px;border-radius:10px;margin-bottom:20px;font-weight:bold;font-size:1.05rem;color:' + durumRenk + '}.bilgi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:20px}.kutu{background:#1c2230;padding:14px;border-radius:10px;border:1px solid #2d364c}.etiket{color:#94a3b8;font-size:0.85rem;display:block;margin-bottom:4px}.deger{color:#fff;font-weight:bold;font-size:1rem}h2{color:#f59e0b;font-size:1.15rem;margin-bottom:10px}ul{list-style:none;background:#1c2230;padding:16px;border-radius:10px;border:1px solid #2d364c;margin-bottom:20px}li{padding:6px 0;border-bottom:1px solid #283044;font-size:0.92rem;color:#cbd5e1}li:last-child{border-bottom:none}code{background:#0d0f14;color:#fbbf24;padding:2px 6px;border-radius:5px}.butonlar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.btn{flex:1;text-align:center;padding:12px;border-radius:10px;text-decoration:none;font-weight:bold;font-size:0.95rem}.btn-dc{background:#5865F2;color:#fff}.btn-site{background:#f59e0b;color:#000}.kurucu-kutu{background:#1c2230;padding:14px;border-radius:10px;border:1px solid #2d364c}.kurucu-form{display:flex;gap:8px;flex-wrap:wrap}.kurucu-form input{flex:1;min-width:130px;padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#0d0f14;color:#fff;font-size:0.88rem}.kurucu-form button{padding:8px 16px;border:none;border-radius:8px;background:#f59e0b;color:#000;font-weight:bold;cursor:pointer;font-size:0.88rem}.alt-not{text-align:center;color:#64748b;font-size:0.8rem;margin-top:16px}</style></head>',
+    '<style>*{box-sizing:border-box;margin:0;padding:0;font-family:"Segoe UI",system-ui,sans-serif}body{background:#0d0f14;color:#f1f5f9;padding:20px;display:flex;justify-content:center;align-items:center;min-height:100vh}.panel{max-width:650px;width:100%;background:#151922;border:1px solid #252c3d;border-radius:16px;padding:28px;box-shadow:0 10px 30px rgba(0,0,0,0.4)}h1{color:#f59e0b;font-size:2rem;margin-bottom:6px;text-align:center}.alt-baslik{text-align:center;color:#94a3b8;margin-bottom:22px;font-size:0.95rem}.durum-kutusu{background:#1c2230;border-left:4px solid ' + durumRenk + ';padding:14px 18px;border-radius:10px;margin-bottom:20px;font-weight:bold;font-size:1.05rem;color:' + durumRenk + '}.bilgi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:20px}.kutu{background:#1c2230;padding:14px;border-radius:10px;border:1px solid #2d364c}.etiket{color:#94a3b8;font-size:0.85rem;display:block;margin-bottom:4px}.deger{color:#fff;font-weight:bold;font-size:1rem}h2{color:#f59e0b;font-size:1.15rem;margin-bottom:10px}ul{list-style:none;background:#1c2230;padding:16px;border-radius:10px;border:1px solid #2d364c;margin-bottom:20px}li{padding:6px 0;border-bottom:1px solid #283044;font-size:0.92rem;color:#cbd5e1}li:last-child{border-bottom:none}code{background:#0d0f14;color:#fbbf24;padding:2px 6px;border-radius:5px}.butonlar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.btn{flex:1;text-align:center;padding:12px;border-radius:10px;text-decoration:none;font-weight:bold;font-size:0.95rem}.btn-dc{background:#5865F2;color:#fff}.btn-site{background:#f59e0b;color:#000}.canli-ekran{background:#0d0f14;border:1px solid #2d364c;border-radius:10px;padding:12px;margin-bottom:16px;font-family:monospace;font-size:0.85rem;color:#94a3b8;max-height:170px;overflow-y:auto}.kurucu-kutu{background:#1c2230;padding:14px;border-radius:10px;border:1px solid #2d364c}.kurucu-form{display:flex;gap:8px;flex-wrap:wrap}.kurucu-form input{flex:1;min-width:130px;padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#0d0f14;color:#fff;font-size:0.88rem}.kurucu-form button{padding:8px 16px;border:none;border-radius:8px;background:#f59e0b;color:#000;font-weight:bold;cursor:pointer;font-size:0.88rem}.alt-not{text-align:center;color:#64748b;font-size:0.8rem;margin-top:16px}</style></head>',
     '<body><div class="panel"><h1>🤖 KEKMCBOT</h1><p class="alt-baslik">KEKMC 7/24 AFK, Bilgilendirme ve Yetki Sistemi</p>',
     '<div class="durum-kutusu">' + durumYazi + '</div>',
-    '<div class="bilgi-grid"><div class="kutu"><span class="etiket">Sunucu IP Adresi</span><span class="deger">' + AYARLAR.serverHost + '</span></div><div class="kutu"><span class="etiket">Sürüm & Altyapı</span><span class="deger">Java 1.21.11 (Fabric)</span></div><div class="kutu"><span class="etiket">Bot Kullanıcı Adı</span><span class="deger">' + AYARLAR.botUsername + '</span></div><div class="kutu"><span class="etiket">Kesintisiz Çalışma Süresi</span><span class="deger">' + calismaSuresi() + '</span></div></div>',
-    '<h2>⚡ Aktif Özellikler & Komutlar</h2><ul><li><strong>Otomatik VIP Verme (Sadece ' + YETKILI_OYUNCU + '):</strong> <code>vip ver</code>, <code>avip ver</code>, <code>mvip ver</code></li><li><strong>BoxPVP Otomasyonu (Sadece ' + YETKILI_OYUNCU + '):</strong> <code>boxpvp koruma kur</code>, <code>tuccar cagir</code>, <code>tuccar sil</code></li><li><strong>Kurucu Özel Sohbet:</strong> <code>sa</code>, <code>naber</code>, <code>bot</code> gibi mesajlara samimi yanıtlar</li><li><strong>Oyuncu Bilgilendirmeleri:</strong> <code>ip</code>, <code>sürüm</code>, <code>discord</code>, <code>kural</code>, <code>vip</code>, <code>oyun</code></li></ul>',
-    '<div class="butonlar"><a class="btn btn-dc" href="https://discord.gg" target="_blank">Discord Sunucusu</a><a class="btn btn-site" href="https://netlify.app" target="_blank">KEKMC Web Sitesi</a></div>',
+    '<div class="bilgi-grid"><div class="kutu"><span class="etiket">Sunucu IP Adresi</span><span class="deger">' + AYARLAR.serverHost + '</span></div><div class="kutu"><span class="etiket">Sürüm & Altyapı</span><span class="deger">Java 1.21.11 (Fabric)</span></div><div class="kutu"><span class="etiket">Bot Konum & Durum</span><span class="deger" id="konum-bilgi">Yükleniyor...</span></div><div class="kutu"><span class="etiket">Kesintisiz Çalışma Süresi</span><span class="deger">' + calismaSuresi() + '</span></div></div>',
+    '<h2>📺 Canlı Bot Ekranı & Sohbet Akışı</h2><div class="canli-ekran" id="canli-sohbet">Canlı veriler bekleniyor...</div>',
+    '<h2>⚡ Aktif Özellikler & Komutlar</h2><ul><li><strong>Otomatik VIP Verme (Sadece ' + YETKILI_OYUNCU + '):</strong> <code>vip ver</code>, <code>mvip ver</code>, <code>avip ver</code>, <code>kekvip ver</code></li><li><strong>BoxPVP Otomasyonu (Sadece ' + YETKILI_OYUNCU + '):</strong> <code>boxpvp koruma kur</code>, <code>tuccar cagir</code>, <code>tuccar sil</code></li><li><strong>Oyuncu Bilgilendirmeleri:</strong> <code>ip</code>, <code>sürüm</code>, <code>site</code>, <code>discord</code>, <code>kural</code>, <code>vip</code>, <code>oyun</code></li></ul>',
+    '<div class="butonlar"><a class="btn btn-dc" href="' + AYARLAR.dcLink + '" target="_blank">Discord Sunucusu</a><a class="btn btn-site" href="' + AYARLAR.siteLink + '" target="_blank">KEKMC Web Sitesi</a></div>',
     '<div class="kurucu-kutu">' + bilgi + '<form class="kurucu-form" method="POST" action="/komut"><input type="password" name="sifre" placeholder="Şifre" required><input type="text" name="komut" placeholder="Bota yazdırılacak komut/mesaj..." required><button type="submit">Gönder</button></form></div>',
-    '<p class="alt-not">KEKMC Yönetim Paneli</p></div></body></html>'
+    '<p class="alt-not">KEKMC Yönetim Paneli</p></div>',
+    '<script>setInterval(()=>{fetch("/canli").then(r=>r.json()).then(d=>{document.getElementById("konum-bilgi").innerText=d.konum+" | ❤️"+d.can+" | Aktif: "+d.oyuncular.length;document.getElementById("canli-sohbet").innerHTML=d.mesajlar.length?d.mesajlar.join("<br>"):"Henüz mesaj yok...";})},3000);</script>',
+    '</body></html>'
   ].join('');
   res.send(html);
 });
 
 app.post('/komut', (req, res) => {
   const { sifre, komut } = req.body;
-  if (sifre === ADMIN_SIFRE && bot && botSunucuda && komut) {
+  if (sifre === ADMIN_SIFRE && bot && komut) {
     bot.chat(komut.trim());
+    logEkle('[UZAKTAN KOMUT] ' + komut.trim());
     return res.redirect('/?msg=ok');
   }
   return res.redirect('/?msg=err');
@@ -83,10 +109,12 @@ app.listen(process.env.PORT || 3000, () => {
 function boxpvpKorumaBaslat(currentBot) {
   clearInterval(boxpvpKorumaTimer);
   boxpvpKorumaTimer = setInterval(() => {
-    if (bot !== currentBot || !currentBot.entity) return;
-    currentBot.chat('/execute in melius-worldmanager:boxpvp run effect give @a[y=104,dy=30] minecraft:weakness 2 255 true');
-    currentBot.chat('/execute in melius-worldmanager:boxpvp run effect give @a[y=104,dy=30] minecraft:resistance 2 255 true');
-  }, 1500);
+    if (bot !== currentBot) return;
+    try {
+      currentBot.chat('/execute in melius-worldmanager:boxpvp run effect give @a[y=104,dy=30] minecraft:weakness 2 255 true');
+      currentBot.chat('/execute in melius-worldmanager:boxpvp run effect give @a[y=104,dy=30] minecraft:resistance 2 255 true');
+    } catch (e) {}
+  }, 2000);
 }
 
 function createBot() {
@@ -95,17 +123,25 @@ function createBot() {
     port: AYARLAR.serverPort,
     username: AYARLAR.botUsername,
     auth: 'offline',
-    version: false,
+    version: "1.21.11",
     viewDistance: AYARLAR.botChunk
   });
 
   bot = currentBot;
 
-  currentBot.on('spawn', () => {
+  currentBot.on('login', () => {
+    if (bot !== currentBot) return;
     botSunucuda = true;
     sonDurum = "Sunucuda Aktif";
     reconnectAttempts = 0;
-    console.log('✅ ' + AYARLAR.botUsername + ' sunucuya giriş yaptı!');
+    logEkle('Bot sunucuya giriş yaptı.');
+  });
+
+  currentBot.on('spawn', () => {
+    if (bot !== currentBot) return;
+    botSunucuda = true;
+    sonDurum = "Sunucuda Aktif";
+    reconnectAttempts = 0;
     currentBot.setControlState('sneak', true);
     boxpvpKorumaBaslat(currentBot);
 
@@ -120,7 +156,11 @@ function createBot() {
   });
 
   currentBot.on('chat', (username, message) => {
-    if (username === currentBot.username) return;
+    if (bot !== currentBot || username === currentBot.username) return;
+    botSunucuda = true;
+    sonDurum = "Sunucuda Aktif";
+    logEkle(username + ': ' + message);
+
     const temizMesaj = message.trim();
     const parcalar = temizMesaj.split(/\s+/);
     const mesajKucuk = temizMesaj.toLowerCase();
@@ -146,15 +186,16 @@ function createBot() {
         return;
       }
 
+      const gruplar = ['vip', 'mvip', 'avip', 'kekvip', 'youtuber', 'medya', 'admin'];
       if (parcalar.length >= 3) {
         const grup = parcalar.at(0).toLowerCase();
         const komut = parcalar.at(1).toLowerCase();
         const hedefOyuncu = parcalar.at(2);
-        if ((grup === 'vip' || grup === 'avip' || grup === 'mvip') && komut === 'ver') {
+        if (gruplar.includes(grup) && komut === 'ver') {
           currentBot.chat('/lp user ' + hedefOyuncu + ' parent set ' + grup);
           setTimeout(() => {
             if (bot === currentBot && currentBot.entity) {
-              currentBot.chat('✅ Emrin olur kral! ' + hedefOyuncu + ' adlı oyuncuya ' + grup.toUpperCase() + ' yetkisi verildi!');
+              currentBot.chat('✅ Emrin olur kral! ' + hedefOyuncu + ' dostumuza ' + grup.toUpperCase() + ' yetkisi verildi!');
             }
           }, 800);
           return;
@@ -163,14 +204,14 @@ function createBot() {
     }
 
     const simdi = Date.now();
-    if (simdi - sonCevapZamani < 2500) return;
+    if (simdi - sonCevapZamani < 3000) return;
 
     if (username === YETKILI_OYUNCU) {
       for (const [anahtar, cevap] of Object.entries(AYARLAR.kurucuCevaplar)) {
         if (mesajKucuk === anahtar || mesajKucuk.includes(anahtar)) {
           sonCevapZamani = simdi;
           setTimeout(() => {
-            if (bot === currentBot && currentBot.entity) currentBot.chat(cevap);
+            if (bot === currentBot) currentBot.chat(cevap);
           }, 800);
           return;
         }
@@ -181,32 +222,33 @@ function createBot() {
       if (mesajKucuk.includes(anahtar.toLowerCase())) {
         sonCevapZamani = simdi;
         setTimeout(() => {
-          if (bot === currentBot && currentBot.entity) currentBot.chat(cevap);
+          if (bot === currentBot) currentBot.chat(cevap);
         }, 1000);
         break;
       }
     }
   });
 
-  currentBot.on('kicked', (reason) => {
+  currentBot.on('kicked', () => {
+    if (bot !== currentBot) return;
     botSunucuda = false;
     sonDurum = "Sunucudan atıldı, tekrar bağlanıyor...";
-    console.log('🚫 Sunucudan atıldı:', reason);
+    logEkle('Bot sunucudan atıldı.');
   });
 
-  currentBot.on('error', (err) => {
+  currentBot.on('error', () => {
+    if (bot !== currentBot) return;
     botSunucuda = false;
     sonDurum = "Bağlantı bekleniyor (Sunucu kapalı olabilir)";
-    console.error('⚠️ Hata:', err.message);
   });
 
   currentBot.on('end', () => {
+    if (bot !== currentBot) return;
     botSunucuda = false;
     sonDurum = "Yeniden bağlanılıyor...";
     clearInterval(antiAfkTimer);
     clearInterval(boxpvpKorumaTimer);
-    if (bot === currentBot) bot = undefined;
-    console.log('⛔️ Bağlantı kesildi, yeniden bağlanılıyor...');
+    bot = undefined;
     const delay = Math.min(5000 * 2 ** reconnectAttempts, 60000);
     reconnectAttempts += 1;
     setTimeout(createBot, delay);
@@ -214,4 +256,3 @@ function createBot() {
 }
 
 createBot();
-
